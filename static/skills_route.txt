@@ -1,0 +1,413 @@
+# Skills route for VEX team 47874R, Robot One, on the V5 Override field. This is route 21.
+#
+# This file is the Skills run written as text, one step per line. It is used twice:
+#   - the robot: `own_skills_routine` in src/main.cpp (routine 6) is these steps as C++, one robot action
+#     per step. Routine 5 reads this file itself (src/autonomous/skills_route.cpp)
+#   - the simulator: plays this file as "Route 21 (robot code)"
+#
+# In the simulator it scores 88 points in about 53.4 s. IT HAS NOT BEEN RUN ON THE REAL ROBOT: every number
+# below was tuned in the simulator. Expect to re-tune distances and lift heights on the real field, one
+# section at a time.
+#
+#
+# THE STEPS
+#
+# One step per line. Anything after # is a comment. Distances are inches, angles are degrees,
+# times are milliseconds, lift positions are motor degrees, speeds are motor commands (1-127).
+#
+# Frame (the one the robot code uses, include/localization/field_config.hpp): origin at the
+# centre of the field, +x toward the red Alliance Station's wall, heading counter-clockwise,
+# heading 0 = facing that wall.
+#
+#   start X Y HEADING        where the robot begins; resets the odometry to this pose
+#   drive INCHES [SPEED] [for MS]   + forward, - backward   (lemlib_drive_fwd). `for 1300` = give up after
+#                            1.3 s: for moves that are meant to end against a Goal, a wall or a Toggle
+#   turn HEADING [for MS]   turn on the spot to a heading    (lemlib_turn_to_heading)
+#   goto X Y [back] [SPEED] [within IN] [for MS]   drive to a point, optionally in reverse (lemlib_drive_to_pt).
+#                            `within 6` = pass through: end 6 in short, still moving, and go straight on
+#   seat GX GY [BEHIND]      the robot has just backed onto the Goal at GX GY: set the odometry from it. The
+#                            aligner holds the Goal's axis BEHIND in (8.45) behind the robot's centre
+#   setpose X Y [HEADING]    set the odometry outright (reset_pose); without HEADING the heading is kept
+#   wall SIDE [LIMIT] [log]  SIDE is front, back, left or right. Read the distance sensor on that side and
+#                            correct the odometry position from the field wall it faces (x or y only, never
+#                            the heading). A correction bigger than LIMIT inches (3) means something is in
+#                            the way, and is ignored. Use it only while the robot stands still. With the
+#                            word log at the end: work it out and write it to the brain log, change nothing
+#   square HEADING           both flipper bumpers are against a Toggle, so the robot is square to that wall:
+#                            set the odometry heading to HEADING (the position is kept)
+#   wait MS
+#   deadline SECONDS         if more than SECONDS of the run have gone by, skip to the step after the next
+#   resume                   "resume"; otherwise carry on. For a stretch that is only worth starting on time
+#   wait_load MAX [MIN]     stand at the Loader until the load is inside the intake (the intake motor works
+#                            harder as it goes through), for no less than MIN ms and no more than MAX ms
+#   intake in|out|stop       front intake motor
+#   toggle                   intake.toggle()
+#   rollers in|out|stop      claw rollers
+#   rollers hold SPEED       keep the rollers turning in at SPEED (start_persistent_intake)
+#   rollers release          stop_persistent_intake
+#   rollers out_for SPEED MS
+#   claw DEGREES [nowait]    claw pivot to an angle           (roller.spin_to(127, DEGREES))
+#   claw wait                hold the route until a `nowait` claw move has finished
+#   claw up                  roller.up_async()
+#   lift POSITION [nowait]   lift to a motor position, up or down as needed. With `nowait` the route goes
+#                            straight on, so the lift moves while the robot drives
+#   lift wait                hold the route until a `nowait` lift move has finished
+#   load pin|cup|both        for the drive team, not the robot: what to put into the Loader from here on
+#
+#
+# WHAT THE RUN SCORES
+#
+#   Toggle of Red 1 turned to red ................ makes the yellow halves on the first Goal count
+#   Preload on the first red Alliance Goal ....... 10
+#   the two yellow Pin-and-Cup stacks from the
+#   tape lines beside that Goal, picked up with
+#   the claw at the back and stacked on it ....... 20
+#   2 match loads on top of those ................ 20   (five Pins: the most this route puts on one Goal)
+#   second red Alliance Goal: a Pin-only match
+#   load to start it, then 2 Pin-and-Cup loads ... 30
+#   audience-side Toggle turned to red ........... makes the yellow halves on the second Goal count
+#   robot ends in the Midfield ...................  8
+#
+# Until the audience-side Toggle is turned, the second Goal scores 0.
+#
+#
+# FOR THE DRIVE TEAM
+#
+# The robot visits the red Loader five times. Put in a Pin and a Cup for the first two visits, A PIN ONLY for
+# the third (it starts the second Goal), then a Pin and a Cup for the last two. The `load pin` and
+# `load both` steps mark where that changes. A person takes about 2 s to put a load in once the robot is
+# under the tube.
+#
+#
+# HOW THE MOVES WORK
+#
+#   - Moves go to places. A `goto` drives to a point on the field, so each move starts again from where the
+#     odometry says the robot is. A move ends about an inch short of its point. The moves that are still set
+#     distances (`drive`) are the ones that end against something: the presses on the Toggles, the drive in
+#     under the Loader, and the last 3.5 in onto a Goal.
+#   - Onto a Goal, three steps: `goto GOAL back ... within 10.5` reverses toward the Goal's own centre and
+#     ends 2 in before the aligner stops the robot, `drive -3.5` finishes straight, and `seat` corrects the
+#     odometry from where the Goal stands.
+#   - At a Toggle the robot drives in until it is pressed against it, which squares it to the wall and turns
+#     nothing, then calls `toggle` four times. Each call is one intake.toggle(), a quarter-turn of the
+#     flippers; four are one full turn. At the first Toggle a `square` step then corrects the heading.
+#   - Lift heights. The top of the lift is at 2147 motor degrees. The lift goes to these positions before and
+#     after letting go of the second, third, fourth and fifth Pin on a Goal: 399 / 495, 833 / 931,
+#     1268 / 1366, 1704 / 1801. `lift 200` is the lift clearance in controls.cpp.
+#   - At the Loader, `wait_load 3600 2000` stays until the load is inside the intake, never less than 2.0 s,
+#     never more than 3.6 s. The `wall front log` and `wall left log` steps there only write to the brain log.
+#
+#
+# NOT TUNED ON THE ROBOT: CHECK THESE FIRST
+#
+#   - The load detection. It watches the intake motor's current for the rise when a Pin or Cup goes through
+#     (src/autonomous/load_wait.cpp). How big that rise is, is an estimate. If it fires too easily the robot
+#     leaves at 2.0 s; if it never fires the first visit waits 3.6 s and every later visit waits 2.3 s. Each
+#     visit writes a "[load]" line to the brain log with the currents it saw, to set the thresholds from.
+#   - The distance sensors. Where the four sensors sit on the robot is not measured
+#     (src/autonomous/wall_check.cpp), which is why every `wall` step ends in `log`. The "[wall ...]" lines in
+#     the brain log say what each sensor read, what it should read, and how far it would move the position.
+#   - The lift. The heights assume the claw rises 34.65 in over the whole travel; how far the claw's carriage
+#     runs up the last stage (6.55 in) is assumed. To check: with the lift down, send it to 1000
+#     (`lift.up_to(1000)`) and measure how far the claw has risen. The simulator says 16.1 in. If it is about
+#     19.6 in, the upper drops need lowering.
+#   - The goal aligner. The simulator's is assumed. Every push onto a Goal is meant to be stopped by the
+#     aligner 2-3 in before its target; on the robot the move must give up when it stalls.
+#   - The Toggles: which way a Toggle turns, how far one intake.toggle() turns it, and what part of the robot
+#     meets the Toggle first are all assumed.
+#   - The two stack pick-ups, done as the driver's "pick up stack" button does it: lift to 200, claw to its
+#     highest angle (117.5), back over the stack, rollers in, claw down to 90, lift down.
+#   - Driving with the lift part-way up (`lift ... nowait` on the way back from the Loader): the simulator's
+#     tipping is worked out from assumed weights.
+#   - How fast the lift really is: the simulator takes 1.8 s for a full raise and 1.75 s to come down.
+
+# --- start: Red 1, square to the red Alliance Station's wall, nose toward the Toggle, Preload in the claw.
+#     The flippers are parked upright and nothing touches the Toggle - nothing may touch it at the start -
+#     and the top end of the red ramp touches the inside of the wall. Robot centre 10.25 in from the wall.
+start 59.95 0.0 0.0
+rollers hold 30
+
+# --- Toggle to red: press against it, which squares the robot to the wall and turns nothing (driving into
+#     a Toggle does not turn it), correct the heading, then spin the flippers one
+#     full turn (four quarter-turns: two paddles go past the Toggle, blue then red) and back off.
+#     Three short pushes, not one long one: within one move the robot steers back toward the heading it began
+#     with, which fights the squaring. Three of 0.35 s straighten a robot set down 4 degrees turned to within
+#     0.2 degrees in the simulator; one push of 0.7 s left 2.4 degrees
+drive 6 70 for 350
+drive 6 70 for 350
+drive 6 70 for 350
+wait 100
+square 0.0
+toggle
+toggle
+toggle
+toggle
+goto 56.2 0.0 back for 2500
+
+# --- Preload onto the red Alliance Goal from its north side: claw up, line up square behind the Goal,
+#     back on until the aligner stops the robot, let go
+claw up
+goto 47.1 6.5 back for 3000
+turn -90.0 for 2000
+goto 47.1 23.55 back 45 within 10.5 for 1300
+drive -3.5 45 for 600
+seat 47.1 23.55
+rollers release
+rollers out_for 127 150
+wait 100
+
+# --- first tape-line stack (the yellow Pin in a Cup east of the Goal), with the claw: off the Goal, and
+#     while turning the back of the robot to the stack the lift goes to 200 and the claw to its highest
+#     angle. Reverse until the claw is over the stack, rollers in, claw down to 90, lift down. Then back
+#     the way it came with the lift already rising, and onto the Goal
+goto 48.0 8.1 70 for 2500
+claw 117.5 nowait
+lift 200 nowait
+turn -30.5 for 2000
+lift wait
+claw wait
+goto 29.7 20.1 back 60 for 2500
+rollers in
+claw 90
+lift 0
+wait 120
+rollers hold 30
+lift 399 nowait
+goto 48.3 8.3 70 for 2500
+turn -90.0 for 2000
+lift wait
+goto 47.1 23.55 back 45 within 10.5 for 1300
+drive -3.5 45 for 600
+seat 47.1 23.55
+rollers release
+rollers out
+lift 495
+wait 100
+rollers stop
+goto 48.0 8.1 70 for 2500
+
+# --- second tape-line stack (south of the Goal), with the claw, on the way to the Loader: reverse down the
+#     lane between the Goal and the red wall, turn the back to the stack, reverse over it, pick it up; then
+#     turn the back to the Goal, reverse to its south side, square up, back on, let go. No turn here is more
+#     than 90 degrees, and the robot ends having turned half a circle the same way round as it will turn back.
+lift 200 nowait
+claw 117.5 nowait
+turn -163.0 for 2000
+goto 52.5 9.5 back within 3 for 2500
+goto 57.0 34.7 back within 3 for 2500
+lift wait
+claw wait
+goto 51.3 41.2 back 50 for 2500
+rollers in
+claw 90
+lift 0
+wait 120
+rollers hold 30
+lift 833 nowait
+goto 46.8 38.8 back for 3000
+turn 90.0 for 2000
+lift wait
+goto 47.1 23.55 back 45 within 10.5 for 1300
+drive -3.5 45 for 600
+seat 47.1 23.55
+rollers release
+rollers out
+lift 931
+wait 100
+rollers stop
+goto 47.1 40.0 80 for 2500
+# --- match load 1: the lift and claw come down on the way; curve in to the lower red Loader through a
+#     pass-through point, square up, straight in under the raised tube, wait for the load. Back out, claw
+#     up and lift part-way up while lining up south of the Goal; finish the lift, back on, let go
+lift 0 nowait
+claw 0 nowait
+goto 48.2 55.2 within 5 for 3000
+goto 55.0 58.3 for 3000
+turn 0.0 for 2000
+lift wait
+claw wait
+intake in
+rollers in
+drive 8 60 for 1300
+wait_load 3600 2000
+wall front log
+wall left log
+intake stop
+rollers hold 30
+goto 53.6 58.7 back for 2500
+goto 50.6 51.5 back within 3 for 3000
+claw up
+lift 1268 nowait
+goto 46.6 42.0 back for 3000
+turn 90.0 for 2000
+lift wait
+claw wait
+goto 47.1 23.55 back 50 within 10.5 for 1500
+drive -3.5 45 for 600
+seat 47.1 23.55
+rollers release
+rollers out
+lift 1366
+wait 100
+rollers stop
+goto 47.1 40.0 80 for 2500
+
+# --- match load 2: the lift and claw come down on the way; curve in to the lower red Loader through a
+#     pass-through point, square up, straight in under the raised tube, wait for the load. Back out, claw
+#     up and lift part-way up while lining up south of the Goal; finish the lift, back on, let go
+lift 0 nowait
+claw 0 nowait
+goto 48.2 55.2 within 5 for 3000
+goto 55.0 58.3 for 3000
+turn 0.0 for 2000
+lift wait
+claw wait
+intake in
+rollers in
+drive 8 60 for 1300
+wait_load 3600 2000
+wall front log
+wall left log
+intake stop
+rollers hold 30
+goto 53.6 58.7 back for 2500
+goto 50.6 51.5 back within 3 for 3000
+claw up
+lift 1704 nowait
+goto 46.6 42.0 back for 3000
+turn 90.0 for 2000
+lift wait
+claw wait
+goto 47.1 23.55 back 50 within 10.5 for 1500
+drive -3.5 45 for 600
+seat 47.1 23.55
+rollers release
+rollers out
+lift 1801
+wait 100
+rollers stop
+goto 47.1 40.0 80 for 2500
+
+# --- now the second red Alliance Goal (the one toward the audience wall). The first holds five Pins, which
+#     is as tall as a stack is to go. A Goal can only be started by a Pin with no Cup under it, so the drive
+#     team loads a Pin only. The Goal is behind the robot as it leaves the Loader: reverse to a point west of
+#     it, square up, back on until the aligner stops the robot, let go
+load pin
+lift 0 nowait
+claw 0 nowait
+goto 48.2 55.2 within 5 for 3000
+goto 55.0 58.3 for 3000
+turn 0.0 for 2000
+claw wait
+intake in
+rollers in
+drive 8 60 for 1300
+lift wait
+wait_load 3600 2000
+wall front log
+wall left log
+intake stop
+rollers hold 30
+goto 53.6 58.7 back for 2500
+goto 44.0 51.3 back within 3 for 3000
+claw up
+goto 38.7 47.1 back for 3000
+turn 0.0 for 2000
+claw wait
+goto 23.55 47.1 back 45 within 10.5 for 1400
+drive -3.5 45 for 600
+seat 23.55 47.1
+rollers release
+rollers out_for 127 150
+wait 100
+goto 39.9 48.8 80 for 2500
+
+# --- second Goal, Pin 2: a Pin with its Cup again. Curve back in to the Loader, load, reverse to the Goal
+#     with the lift rising, square up, back on, let go
+load both
+lift 0 nowait
+claw 0 nowait
+goto 48.2 56.7 within 5 for 3000
+goto 55.0 57.9 for 3000
+turn 0.0 for 2000
+lift wait
+claw wait
+intake in
+rollers in
+drive 8 60 for 1300
+wait_load 3600 2000
+wall front log
+wall left log
+intake stop
+rollers hold 30
+goto 53.2 58.7 back for 2500
+goto 46.0 52.9 back within 3 for 3000
+claw up
+lift 399 nowait
+goto 38.7 47.1 back for 3000
+turn 0.0 for 2000
+lift wait
+claw wait
+goto 23.55 47.1 back 45 within 10.5 for 1400
+drive -3.5 45 for 600
+seat 23.55 47.1
+rollers release
+rollers out
+lift 495
+wait 100
+rollers stop
+goto 39.9 48.8 80 for 2500
+
+# --- second Goal, Pin 3: a Pin with its Cup again. Curve back in to the Loader, load, reverse to the Goal
+#     with the lift rising, square up, back on, let go
+lift 0 nowait
+claw 0 nowait
+goto 48.2 56.7 within 5 for 3000
+goto 55.0 57.9 for 3000
+turn 0.0 for 2000
+lift wait
+claw wait
+intake in
+rollers in
+drive 8 60 for 1300
+wait_load 3600 2000
+wall front log
+wall left log
+intake stop
+rollers hold 30
+goto 53.2 58.7 back for 2500
+goto 46.0 52.9 back within 3 for 3000
+claw up
+lift 833 nowait
+goto 38.7 47.1 back for 3000
+turn 0.0 for 2000
+lift wait
+claw wait
+goto 23.55 47.1 back 45 within 10.5 for 1400
+drive -3.5 45 for 600
+seat 23.55 47.1
+rollers release
+rollers out
+lift 931
+wait 100
+rollers stop
+goto 39.9 48.8 80 for 2500
+
+# --- the audience-side Toggle, so the yellow halves on the second Goal count: lift down on the way, round
+#     the field side of that Goal (the lane between it and the wall is only as wide as the robot, and the
+#     wall stack stands in it), turn to face the Toggle, drive into it (aimed about 2 in past contact, so the
+#     move ends on its time limit) and spin the flippers one full turn while pressed against it
+lift 0 nowait
+turn -134.0 for 2000
+goto 28.2 31.2 within 5 for 3000
+goto 10.2 39.2 within 5 for 3000
+goto 0.0 53.2 for 3000
+turn 90.0 for 2000
+drive 12 70 for 650
+toggle
+toggle
+toggle
+toggle
+
+# --- finish in the Midfield: straight back from the Toggle, which is the shortest way in
+goto 0.1 27.0 back for 2500

@@ -1,0 +1,32 @@
+#PATH-POINTS-START Path
+174.428,-1.428,120,270
+172.431,-1.309,120
+170.435,-1.193,120
+168.438,-1.08,120
+166.441,-0.971,120
+164.444,-0.866,120
+162.446,-0.767,120
+160.448,-0.673,120
+158.45,-0.586,120
+156.452,-0.506,120
+154.453,-0.436,120
+152.454,-0.375,120
+150.455,-0.328,120
+148.455,-0.295,120
+146.455,-0.281,120
+144.455,-0.289,120
+142.455,-0.32,120
+140.456,-0.372,120
+138.457,-0.438,120
+136.458,-0.5,120
+134.458,-0.545,120
+132.459,-0.564,120
+130.459,-0.559,120
+128.459,-0.531,120
+126.459,-0.484,120
+124.46,-0.423,120
+122.462,-0.348,120
+120.463,-0.264,120
+119.019,-0.197,120,270
+119.019,-0.197,0,270
+#PATH.JERRYIO-DATA {"appVersion":"0.11.0","format":"path.jerryio v0.1","gc":{"robotWidth":30,"robotHeight":30,"robotIsHolonomic":false,"showRobot":false,"uol":1,"pointDensity":2,"controlMagnetDistance":5,"fieldImage":{"displayName":"V5RC 2027 - Override","signature":"V5RC-Override-H2H-TopDownHighlighted-TileColor66_71","origin":{"__type":"built-in"}},"coordinateSystem":"VEX Gaming Positioning System"},"paths":[{"segments":[{"controls":[{"uid":"3dj1Am6ePC","x":174.42785638013882,"y":-1.4283235451147849,"lock":false,"visible":true,"heading":270,"__type":"end-point"},{"uid":"uK1oJJw7QZ","x":133.79451414842498,"y":1.0343032568072654,"lock":false,"visible":true,"__type":"control"},{"uid":"5sFoZX4nch","x":144.8763347570742,"y":-1.4283235451147849,"lock":false,"visible":true,"__type":"control"},{"uid":"za9Bjlk1xX","x":119.01875333689269,"y":-0.19701014415375984,"lock":false,"visible":true,"heading":270,"__type":"end-point"}],"speedProfiles":[],"lookaheadKeyframes":[],"uid":"n9EJPayMdI"}],"pc":{"speedLimit":{"minLimit":{"value":0,"label":"0"},"maxLimit":{"value":600,"label":"600"},"step":1,"from":40,"to":120},"bentRateApplicableRange":{"minLimit":{"value":0,"label":"0"},"maxLimit":{"value":1,"label":"1"},"step":0.001,"from":0,"to":0.1}},"name":"Path","uid":"Ptgp7L5IXk","lock":false,"visible":true}]}
