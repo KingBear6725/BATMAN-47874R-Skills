@@ -222,6 +222,30 @@ AutonRoutine build_skills_route(const std::string& text, RouteRobot robot,
       actions.push_back([drivetrain, distance, speed, timeout] {
         drivetrain->lemlib_drive_fwd(distance, speed, 0.3, timeout);
       });
+    } else if (command == "onto") {
+      // onto MAX_IN [SPEED] [for MS]: reverse straight until something (a Goal
+      // in the aligner) stops the robot, MAX_IN at most.
+      double speed = 45.0, limit = 1500.0;
+      auto plain = count;
+      bool ok = true;
+      if (count >= 3 && step.args[count - 2] == "for") {
+        ok = to_number(step.args[count - 1], limit) && limit >= 100.0 &&
+             limit <= 10000.0;
+        plain = count - 2;
+      }
+      if (!ok || plain < 1 || plain > 2 || !read_numbers(step, 0, 1, n) ||
+          n[0] <= 0.0 || n[0] > 24.0 ||
+          (plain == 2 && (!to_number(step.args[1], speed) || speed < 1.0 ||
+                          speed > 127.0))) {
+        return reject(describe(
+            step, "needs the furthest to go in inches (up to 24), then "
+                  "optionally a speed from 1 to 127 and for MS"));
+      }
+      const double furthest = n[0];
+      const int timeout = static_cast<int>(limit);
+      actions.push_back([drivetrain, furthest, speed, timeout] {
+        drivetrain->back_until_stopped(furthest, speed, timeout);
+      });
     } else if (command == "seat") {
       // seat GX GY [BEHIND]: the robot has backed onto the Goal at GX GY and
       // the aligner holds that Goal's axis BEHIND inches (8.45) behind the
@@ -292,21 +316,36 @@ AutonRoutine build_skills_route(const std::string& text, RouteRobot robot,
         }
       });
     } else if (command == "turn") {
-      // turn HEADING [for MS]
-      double limit = 10000.0;
-      const bool limited = count == 3 && step.args[1] == "for";
-      if ((count != 1 && !limited) || !read_numbers(step, 0, 1, n) ||
-          (limited && (!to_number(step.args[2], limit) || limit < 100.0 ||
-                       limit > 10000.0))) {
-        return reject(
-            describe(step, "needs a heading in degrees, optionally for MS"));
+      // turn HEADING [left|right] [SPEED] [for MS]
+      // left / right force the way round; without one it is the short way.
+      std::vector<std::string> rest(step.args.begin() + (count >= 1 ? 1 : 0),
+                                    step.args.end());
+      double limit = 10000.0, speed = 127.0;
+      int direction = 0;
+      bool ok = count >= 1 && read_numbers(step, 0, 1, n);
+      if (ok && rest.size() >= 2 && rest[rest.size() - 2] == "for") {
+        ok = to_number(rest.back(), limit) && limit >= 100.0 && limit <= 10000.0;
+        rest.resize(rest.size() - 2);
+      }
+      if (ok && !rest.empty() && (rest[0] == "left" || rest[0] == "right")) {
+        direction = rest[0] == "left" ? 1 : -1;
+        rest.erase(rest.begin());
+      }
+      if (ok && !rest.empty()) {
+        ok = rest.size() == 1 && to_number(rest[0], speed) && speed >= 1.0 &&
+             speed <= 127.0;
+      }
+      if (!ok) {
+        return reject(describe(
+            step, "needs a heading in degrees, optionally left or right, a "
+                  "speed from 1 to 127 and for MS"));
       }
       const double heading = n[0];
       const int timeout = static_cast<int>(limit);
-      actions.push_back([drivetrain, heading, timeout] {
+      actions.push_back([drivetrain, heading, speed, timeout, direction] {
         drivetrain->lemlib_turn_to_heading(
-            math::angle<math::AngleUnits::DEGREES>(heading), 127,
-            math::PI / 180, timeout, true);
+            math::angle<math::AngleUnits::DEGREES>(heading), speed,
+            math::PI / 180, timeout, true, direction);
       });
     } else if (command == "goto") {
       // goto X Y [back] [SPEED] [within IN]
@@ -383,10 +422,18 @@ AutonRoutine build_skills_route(const std::string& text, RouteRobot robot,
         return reject(describe(step, "needs in, out or stop"));
       }
     } else if (command == "toggle") {
-      if (count != 0) {
-        return reject(describe(step, "takes nothing after it"));
+      // toggle [QUARTERS]: that many quarter turns of the flippers in one move
+      double quarters = 1.0;
+      if (count > 1 || (count == 1 && (!to_number(step.args[0], quarters) ||
+                                       quarters < 1.0 || quarters > 8.0 ||
+                                       quarters != std::floor(quarters)))) {
+        return reject(describe(
+            step, "takes nothing, or a number of quarter turns from 1 to 8"));
       }
-      actions.push_back([intake] { intake->toggle(); });
+      const int turns = static_cast<int>(quarters);
+      actions.push_back([intake, turns] {
+        intake->toggle(robot::skills_toggle_direction, turns);
+      });
     } else if (command == "rollers") {
       if (count == 0) {
         return reject(describe(

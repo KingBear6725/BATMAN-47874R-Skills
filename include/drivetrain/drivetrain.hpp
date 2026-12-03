@@ -99,15 +99,26 @@ class Drivetrain {
                     math::angle<> threshold = math::PI / 90);
 
   /**
+   * Reverse straight at a set motor command until something stops the robot
+   * (a Goal in the aligner): the odometry shows no travel for 80 ms. Gives up
+   * after max_distance inches or timeout ms, whichever comes first.
+   */
+  void back_until_stopped(math::fieldunit<> max_distance,
+                          DrivePower speed = 45, int timeout = 1500);
+
+  /**
    * Turn using LemLib's chassis heading controller.
    * @param finish_on_sensor After LemLib's turn, hold the brakes until the
    *     robot is at rest and, if the inertial sensor still reads outside the
    *     threshold, turn slowly toward the target until it reads inside.
+   * @param direction 0 turns the short way. +1 turns left (counter-clockwise
+   *     seen from above) and -1 turns right, even when that is the long way.
    */
   void lemlib_turn_to_heading(math::angle<> theta, DrivePower speed = 127,
                               math::angle<> threshold = math::PI / 90,
                               int timeout = 10000,
-                              bool finish_on_sensor = false);
+                              bool finish_on_sensor = false,
+                              int direction = 0);
 
   /**
    * Drive a signed distance along the starting heading. Negative distances

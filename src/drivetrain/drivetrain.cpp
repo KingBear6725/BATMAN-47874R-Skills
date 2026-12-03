@@ -572,7 +572,8 @@ void Drivetrain::lemlib_rot_in_place(math::angle<> theta, DrivePower speed,
 
 void Drivetrain::lemlib_turn_to_heading(math::angle<> theta, DrivePower speed,
                                         math::angle<> threshold,
-                                        int timeout, bool finish_on_sensor) {
+                                        int timeout, bool finish_on_sensor,
+                                        int direction) {
   const double max_speed =
       math::clamp(std::fabs(speed.get_value()), 0.0, 127.0);
   const std::uint32_t start = pros::millis();
@@ -585,6 +586,13 @@ void Drivetrain::lemlib_turn_to_heading(math::angle<> theta, DrivePower speed,
   if (!prepare_lemlib()) return;
 
   lemlib::TurnToHeadingParams params;
+  // A forced way round: LemLib keeps to it until the short-way error changes
+  // sign, then finishes the short way.
+  if (direction > 0) {
+    params.direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE;
+  } else if (direction < 0) {
+    params.direction = lemlib::AngularDirection::CW_CLOCKWISE;
+  }
   params.maxSpeed = static_cast<int>(max_speed);
   params.minSpeed = max_speed >= 1.0 ? 1 : 0;
   params.earlyExitRange = static_cast<float>(
@@ -792,6 +800,70 @@ void Drivetrain::lemlib_drive_fwd(math::fieldunit<> dist, DrivePower speed,
     debug::log::print(message);
   }
   stop(pros::E_MOTOR_BRAKE_BRAKE);
+}
+
+void Drivetrain::back_until_stopped(math::fieldunit<> max_distance,
+                                    DrivePower speed, int timeout) {
+  const double furthest = std::fabs(max_distance.get_value());
+  const double command =
+      math::clamp(std::fabs(speed.get_value()), 0.0, 127.0);
+  if (timeout <= 0 || command <= 0.0 || furthest <= 0.0) {
+    debug::log::warn(
+        "Back-until-stopped needs a distance, a speed and a time limit.");
+    stop(pros::E_MOTOR_BRAKE_BRAKE);
+    return;
+  }
+  // The motor command stays the same all the way, so the robot does not slow
+  // down and stop short as a move to a point does near its target.
+  constexpr std::uint32_t kStartMs = 150;      // time to get moving
+  constexpr int kWindow = 8;                   // 8 samples of 10 ms
+  constexpr double kStoppedInches = 0.04;      // less travel than this in 80 ms
+  constexpr double kHeadingGain = 2.0;         // motor command per degree
+  constexpr double kHeadingLimit = 15.0;
+
+  const math::Point start_position = odometry_.position();
+  const math::angle<> start_heading = odometry_.heading();
+  const std::uint32_t start = pros::millis();
+  double history[kWindow];
+  for (int i = 0; i < kWindow; ++i) history[i] = 0.0;
+  int sample = 0;
+  double travelled = 0.0;
+  const char* ended = "time limit";
+  while (pros::millis() - start < static_cast<std::uint32_t>(timeout)) {
+    travelled = odometry_.position().distance_to(start_position);
+    const std::uint32_t elapsed = pros::millis() - start;
+    // A bounce back off the Goal is travel too, so it does not count as
+    // stopped: the robot keeps pushing until it is at rest against the Goal.
+    if (elapsed >= kStartMs && sample >= kWindow &&
+        std::fabs(travelled - history[sample % kWindow]) < kStoppedInches) {
+      ended = "stopped";
+      break;
+    }
+    if (travelled >= furthest) {
+      ended = "nothing stopped it";
+      break;
+    }
+    history[sample % kWindow] = travelled;
+    ++sample;
+    const double heading_error_degrees =
+        math::angle_error(start_heading, odometry_.heading()).get_value() *
+        180.0 / math::PI;
+    drive_tank(-command,
+               tank_rotation_for_heading_command(
+                   kHeadingGain * heading_error_degrees, kHeadingLimit),
+               10.0);
+    pros::delay(10);
+  }
+  stop(pros::E_MOTOR_BRAKE_BRAKE);
+  char message[debug::log::MAX_TEXT + 1];
+  std::snprintf(message, sizeof(message),
+                "[onto] back %.1f in at %.0f, %lu ms: %s", travelled, command,
+                static_cast<unsigned long>(pros::millis() - start), ended);
+  if (ended[0] == 's') {
+    debug::log::print(message);
+  } else {
+    debug::log::warn(message);
+  }
 }
 
 void Drivetrain::drive_to_pt(math::Point pt) {

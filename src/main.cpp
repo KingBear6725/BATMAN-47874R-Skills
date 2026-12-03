@@ -643,7 +643,7 @@ void initialize() {
     // Robot One's Skills run, written out step by step like the routines above. It is made from
     // static/skills_route.txt (the file the simulator runs) by tools\route-to-cpp.ps1: change the
     // route there and run that script again, rather than editing between these two marker lines.
-    // 240 steps. Distances in inches, headings in degrees, lift positions in motor degrees.
+    // 222 steps. Distances in inches, headings in degrees, lift positions in motor degrees.
     auton::AutonRoutine own_skills_routine{
         // --- start: Red 1, square to the red Alliance Station's wall, nose toward the Toggle, Preload in the claw.
         //     The flippers are parked upright and nothing touches the Toggle - nothing may touch it at the start -
@@ -653,53 +653,40 @@ void initialize() {
                  59.95, 0.0, math::angle<math::AngleUnits::DEGREES>(0.0)); },
         [] { roller.start_persistent_intake(30); },
 
-        // --- Toggle to red: press against it, which squares the robot to the wall and turns nothing (driving into
-        //     a Toggle does not turn it), correct the heading, then spin the flippers one
-        //     full turn (four quarter-turns: two paddles go past the Toggle, blue then red) and back off.
-        //     Three short pushes, not one long one: within one move the robot steers back toward the heading it began
-        //     with, which fights the squaring. Three of 0.35 s straighten a robot set down 4 degrees turned to within
-        //     0.2 degrees in the simulator; one push of 0.7 s left 2.4 degrees
+        // --- Toggle to red: three short presses square the robot, then the flippers turn one full turn
         [] { drivetrain->lemlib_drive_fwd(6, 70, 0.3, 350); },
         [] { drivetrain->lemlib_drive_fwd(6, 70, 0.3, 350); },
         [] { drivetrain->lemlib_drive_fwd(6, 70, 0.3, 350); },
         [] { pros::delay(100); },
         [] { skills_squared_to(0.0); },
-        [] { intake.toggle(); },
-        [] { intake.toggle(); },
-        [] { intake.toggle(); },
-        [] { intake.toggle(); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(56.2, 0.0), 127, 0.5, 2500, true); },
+        [] { intake.toggle(robot::skills_toggle_direction, 4); },
 
-        // --- Preload onto the red Alliance Goal from its north side: claw up, line up square behind the Goal,
-        //     back on until the aligner stops the robot, let go
+        // --- Preload: straight back along the tile line to A, turn the back to the Goal, back onto it, let go
         [] { roller.up_async(); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(47.1, 6.5), 127, 0.5, 3000, true); },
+                 math::Point(47.1, 0.0), 127, 0.5, 3000, true); },
         [] { drivetrain->lemlib_turn_to_heading(
                  math::angle<math::AngleUnits::DEGREES>(-90.0), 127, math::PI / 180, 2000, true); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(47.1, 23.55), 45, 10.5, 1300, true); },
-        [] { drivetrain->lemlib_drive_fwd(-3.5, 45, 0.3, 600); },
+                 math::Point(47.1, 23.55), 45, 10.5, 2200, true); },
+        [] { drivetrain->back_until_stopped(8, 22, 900); },
         [] { skills_seated_on_goal(47.1, 23.55, 8.45); },
         [] { roller.stop_persistent_intake(); },
         [] { roller.outtake_for(127, 150); },
         [] { pros::delay(100); },
 
-        // --- first tape-line stack (the yellow Pin in a Cup east of the Goal), with the claw: off the Goal, and
-        //     while turning the back of the robot to the stack the lift goes to 200 and the claw to its highest
-        //     angle. Reverse until the claw is over the stack, rollers in, claw down to 90, lift down. Then back
-        //     the way it came with the lift already rising, and onto the Goal
+        // --- first tape-line stack, at B: forward to A, turn the back to B, reverse along the diagonal until the claw
+        //     is over the stack, pick it up, forward along the same diagonal to A, turn, back onto the Goal
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(48.0, 8.1), 70, 0.5, 2500, false); },
+                 math::Point(47.1, 0.0), 70, 0.5, 2500, false); },
         [] { skills_claw_to_async(117.5); },
         [] { skills_lift_to_async(200); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(-30.5), 127, math::PI / 180, 2000, true); },
+                 math::angle<math::AngleUnits::DEGREES>(-45.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(29.7, 20.1), 60, 0.5, 2500, true); },
+                 math::Point(28.5, 18.6), 60, 0.5, 3000, true); },
         [] { roller.intake(); },
         [] { roller.spin_to(127, 90); },
         [] { lift.down_to(0); },
@@ -707,38 +694,38 @@ void initialize() {
         [] { roller.start_persistent_intake(30); },
         [] { skills_lift_to_async(399); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(48.3, 8.3), 70, 0.5, 2500, false); },
+                 math::Point(47.1, 0.0), 70, 0.5, 3000, false); },
         [] { drivetrain->lemlib_turn_to_heading(
                  math::angle<math::AngleUnits::DEGREES>(-90.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(47.1, 23.55), 45, 10.5, 1300, true); },
-        [] { drivetrain->lemlib_drive_fwd(-3.5, 45, 0.3, 600); },
+                 math::Point(47.1, 23.55), 45, 10.5, 2200, true); },
+        [] { drivetrain->back_until_stopped(8, 22, 900); },
         [] { skills_seated_on_goal(47.1, 23.55, 8.45); },
         [] { roller.stop_persistent_intake(); },
         [] { roller.outtake(); },
         [] { lift.up_to(495); },
         [] { pros::delay(100); },
         [] { roller.stopr(); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(48.0, 8.1), 70, 0.5, 2500, false); },
 
-        // --- second tape-line stack (south of the Goal), with the claw, on the way to the Loader: reverse down the
-        //     lane between the Goal and the red wall, turn the back to the stack, reverse over it, pick it up; then
-        //     turn the back to the Goal, reverse to its south side, square up, back on, let go. No turn here is more
-        //     than 90 degrees, and the robot ends having turned half a circle the same way round as it will turn back.
+        // --- second tape-line stack, at C: forward to A, reverse along the diagonal to B (empty now), turn the back
+        //     to C, reverse along the next diagonal until the claw is over the stack, pick it up, reverse on to C, turn
+        //     the back to the Goal, back onto it from its south side, let go.
+        //     The turn at C goes left, the long way round, at motor command 80 (see WHERE THE ROBOT DRIVES).
+        [] { drivetrain->lemlib_drive_to_pt(
+                 math::Point(47.1, 0.0), 70, 2, 2500, false); },
         [] { skills_lift_to_async(200); },
         [] { skills_claw_to_async(117.5); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(-163.0), 127, math::PI / 180, 2000, true); },
+                 math::angle<math::AngleUnits::DEGREES>(-45.0), 127, math::PI / 180, 2000, true); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(52.5, 9.5), 127, 3, 2500, true); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(57.0, 34.7), 127, 3, 2500, true); },
+                 math::Point(23.55, 23.55), 127, 0.5, 3000, true); },
+        [] { drivetrain->lemlib_turn_to_heading(
+                 math::angle<math::AngleUnits::DEGREES>(-135.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(51.3, 41.2), 50, 0.5, 2500, true); },
+                 math::Point(42.1, 42.1), 60, 0.5, 3000, true); },
         [] { roller.intake(); },
         [] { roller.spin_to(127, 90); },
         [] { lift.down_to(0); },
@@ -746,129 +733,115 @@ void initialize() {
         [] { roller.start_persistent_intake(30); },
         [] { skills_lift_to_async(833); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(46.8, 38.8), 127, 0.5, 3000, true); },
+                 math::Point(47.1, 47.1), 127, 0.5, 2500, true); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(90.0), 127, math::PI / 180, 2000, true); },
+                 math::angle<math::AngleUnits::DEGREES>(90.0), 80, math::PI / 180, 2500, true, 1); },
         [] { skills_wait_for_lift(); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(47.1, 23.55), 45, 10.5, 1300, true); },
-        [] { drivetrain->lemlib_drive_fwd(-3.5, 45, 0.3, 600); },
+                 math::Point(47.1, 23.55), 45, 10.5, 2200, true); },
+        [] { drivetrain->back_until_stopped(8, 22, 900); },
         [] { skills_seated_on_goal(47.1, 23.55, 8.45); },
         [] { roller.stop_persistent_intake(); },
         [] { roller.outtake(); },
         [] { lift.up_to(931); },
         [] { pros::delay(100); },
         [] { roller.stopr(); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(47.1, 40.0), 80, 0.5, 2500, false); },
 
-        // --- match load 1: the lift and claw come down on the way; curve in to the lower red Loader through a
-        //     pass-through point, square up, straight in under the raised tube, wait for the load. Back out, claw
-        //     up and lift part-way up while lining up south of the Goal; finish the lift, back on, let go
+        // --- match load 1, for the first Goal: forward along the tile line through C, straight to L, turn to face the
+        //     Loader, in under the tube, wait for the load. Back out straight toward L and roll on backwards to C,
+        //     turning on the way; at C turn the back to the Goal, back onto it, let go. The lift and claw come down only once the robot is off the Goal
+        [] { drivetrain->lemlib_drive_to_pt(
+                 math::Point(47.1, 47.1), 80, 8, 2500, false); },
         [] { skills_lift_to_async(0); },
         [] { skills_claw_to_async(0); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(48.2, 55.2), 127, 5, 3000, false); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(55.0, 58.3), 127, 0.5, 3000, false); },
+                 math::Point(55.0, 58.8), 127, 0.5, 3000, false); },
         [] { drivetrain->lemlib_turn_to_heading(
                  math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { intake.in(); },
         [] { roller.intake(); },
-        [] { drivetrain->lemlib_drive_fwd(8, 60, 0.3, 1300); },
+        [] { drivetrain->lemlib_drive_fwd(7, 60, 0.3, 1300); },
         [] { auton::wait_for_load(3600, 2000); },
         [] { auton::wall_check(*drivetrain, auton::WallSide::FRONT, 3.0, false); },
         [] { auton::wall_check(*drivetrain, auton::WallSide::LEFT, 3.0, false); },
         [] { intake.stop(); },
         [] { roller.start_persistent_intake(30); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(53.6, 58.7), 127, 0.5, 2500, true); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(50.6, 51.5), 127, 3, 3000, true); },
+                 math::Point(54.0, 58.8), 127, 2, 2500, true); },
         [] { roller.up_async(); },
         [] { skills_lift_to_async(1268); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(46.6, 42.0), 127, 0.5, 3000, true); },
+                 math::Point(47.1, 47.1), 127, 0.5, 3000, true); },
         [] { drivetrain->lemlib_turn_to_heading(
                  math::angle<math::AngleUnits::DEGREES>(90.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(47.1, 23.55), 50, 10.5, 1500, true); },
-        [] { drivetrain->lemlib_drive_fwd(-3.5, 45, 0.3, 600); },
+                 math::Point(47.1, 23.55), 45, 10.5, 2200, true); },
+        [] { drivetrain->back_until_stopped(8, 22, 900); },
         [] { skills_seated_on_goal(47.1, 23.55, 8.45); },
         [] { roller.stop_persistent_intake(); },
         [] { roller.outtake(); },
         [] { lift.up_to(1366); },
         [] { pros::delay(100); },
         [] { roller.stopr(); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(47.1, 40.0), 80, 0.5, 2500, false); },
 
-        // --- match load 2: the lift and claw come down on the way; curve in to the lower red Loader through a
-        //     pass-through point, square up, straight in under the raised tube, wait for the load. Back out, claw
-        //     up and lift part-way up while lining up south of the Goal; finish the lift, back on, let go
+        // --- match load 2, for the first Goal: the same again, one Pin higher
+        [] { drivetrain->lemlib_drive_to_pt(
+                 math::Point(47.1, 47.1), 80, 8, 2500, false); },
         [] { skills_lift_to_async(0); },
         [] { skills_claw_to_async(0); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(48.2, 55.2), 127, 5, 3000, false); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(55.0, 58.3), 127, 0.5, 3000, false); },
+                 math::Point(55.0, 58.8), 127, 0.5, 3000, false); },
         [] { drivetrain->lemlib_turn_to_heading(
                  math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { intake.in(); },
         [] { roller.intake(); },
-        [] { drivetrain->lemlib_drive_fwd(8, 60, 0.3, 1300); },
+        [] { drivetrain->lemlib_drive_fwd(7, 60, 0.3, 1300); },
         [] { auton::wait_for_load(3600, 2000); },
         [] { auton::wall_check(*drivetrain, auton::WallSide::FRONT, 3.0, false); },
         [] { auton::wall_check(*drivetrain, auton::WallSide::LEFT, 3.0, false); },
         [] { intake.stop(); },
         [] { roller.start_persistent_intake(30); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(53.6, 58.7), 127, 0.5, 2500, true); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(50.6, 51.5), 127, 3, 3000, true); },
+                 math::Point(54.0, 58.8), 127, 2, 2500, true); },
         [] { roller.up_async(); },
         [] { skills_lift_to_async(1704); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(46.6, 42.0), 127, 0.5, 3000, true); },
+                 math::Point(47.1, 47.1), 127, 0.5, 3000, true); },
         [] { drivetrain->lemlib_turn_to_heading(
                  math::angle<math::AngleUnits::DEGREES>(90.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(47.1, 23.55), 50, 10.5, 1500, true); },
-        [] { drivetrain->lemlib_drive_fwd(-3.5, 45, 0.3, 600); },
+                 math::Point(47.1, 23.55), 45, 10.5, 2200, true); },
+        [] { drivetrain->back_until_stopped(8, 22, 900); },
         [] { skills_seated_on_goal(47.1, 23.55, 8.45); },
         [] { roller.stop_persistent_intake(); },
         [] { roller.outtake(); },
         [] { lift.up_to(1801); },
         [] { pros::delay(100); },
         [] { roller.stopr(); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(47.1, 40.0), 80, 0.5, 2500, false); },
 
-        // --- now the second red Alliance Goal (the one toward the audience wall). The first holds five Pins, which
-        //     is as tall as a stack is to go. A Goal can only be started by a Pin with no Cup under it, so the drive
-        //     team loads a Pin only. The Goal is behind the robot as it leaves the Loader: reverse to a point west of
-        //     it, square up, back on until the aligner stops the robot, let go
+        // --- match load 3, a Pin only, to start the second red Goal: the same trip to the Loader and back to C, but
+        //     at C the back turns to the second Goal, one tile along the other tile line
         // DRIVE TEAM: from here on, load a Pin only at the Loader
+        [] { drivetrain->lemlib_drive_to_pt(
+                 math::Point(47.1, 47.1), 80, 8, 2500, false); },
         [] { skills_lift_to_async(0); },
         [] { skills_claw_to_async(0); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(48.2, 55.2), 127, 5, 3000, false); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(55.0, 58.3), 127, 0.5, 3000, false); },
+                 math::Point(55.0, 58.8), 127, 0.5, 3000, false); },
         [] { drivetrain->lemlib_turn_to_heading(
                  math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_claw(); },
         [] { intake.in(); },
         [] { roller.intake(); },
-        [] { drivetrain->lemlib_drive_fwd(8, 60, 0.3, 1300); },
+        [] { drivetrain->lemlib_drive_fwd(7, 60, 0.3, 1300); },
         [] { skills_wait_for_lift(); },
         [] { auton::wait_for_load(3600, 2000); },
         [] { auton::wall_check(*drivetrain, auton::WallSide::FRONT, 3.0, false); },
@@ -876,138 +849,120 @@ void initialize() {
         [] { intake.stop(); },
         [] { roller.start_persistent_intake(30); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(53.6, 58.7), 127, 0.5, 2500, true); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(44.0, 51.3), 127, 3, 3000, true); },
+                 math::Point(54.0, 58.8), 127, 2, 2500, true); },
         [] { roller.up_async(); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(38.7, 47.1), 127, 0.5, 3000, true); },
+                 math::Point(47.1, 47.1), 127, 0.5, 3000, true); },
         [] { drivetrain->lemlib_turn_to_heading(
                  math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_claw(); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(23.55, 47.1), 45, 10.5, 1400, true); },
-        [] { drivetrain->lemlib_drive_fwd(-3.5, 45, 0.3, 600); },
+                 math::Point(23.55, 47.1), 45, 10.5, 2200, true); },
+        [] { drivetrain->back_until_stopped(8, 22, 900); },
         [] { skills_seated_on_goal(23.55, 47.1, 8.45); },
         [] { roller.stop_persistent_intake(); },
         [] { roller.outtake_for(127, 150); },
         [] { pros::delay(100); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(39.9, 48.8), 80, 0.5, 2500, false); },
 
-        // --- second Goal, Pin 2: a Pin with its Cup again. Curve back in to the Loader, load, reverse to the Goal
-        //     with the lift rising, square up, back on, let go
+        // --- match load 4, a Pin with its Cup, onto the second Goal
         // DRIVE TEAM: from here on, load a Pin and a Cup at the Loader
+        [] { drivetrain->lemlib_drive_to_pt(
+                 math::Point(47.1, 47.1), 80, 8, 2500, false); },
         [] { skills_lift_to_async(0); },
         [] { skills_claw_to_async(0); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(48.2, 56.7), 127, 5, 3000, false); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(55.0, 57.9), 127, 0.5, 3000, false); },
+                 math::Point(55.0, 58.8), 127, 0.5, 3000, false); },
         [] { drivetrain->lemlib_turn_to_heading(
                  math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { intake.in(); },
         [] { roller.intake(); },
-        [] { drivetrain->lemlib_drive_fwd(8, 60, 0.3, 1300); },
+        [] { drivetrain->lemlib_drive_fwd(7, 60, 0.3, 1300); },
         [] { auton::wait_for_load(3600, 2000); },
         [] { auton::wall_check(*drivetrain, auton::WallSide::FRONT, 3.0, false); },
         [] { auton::wall_check(*drivetrain, auton::WallSide::LEFT, 3.0, false); },
         [] { intake.stop(); },
         [] { roller.start_persistent_intake(30); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(53.2, 58.7), 127, 0.5, 2500, true); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(46.0, 52.9), 127, 3, 3000, true); },
+                 math::Point(54.0, 58.8), 127, 2, 2500, true); },
         [] { roller.up_async(); },
         [] { skills_lift_to_async(399); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(38.7, 47.1), 127, 0.5, 3000, true); },
+                 math::Point(47.1, 47.1), 127, 0.5, 3000, true); },
         [] { drivetrain->lemlib_turn_to_heading(
                  math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(23.55, 47.1), 45, 10.5, 1400, true); },
-        [] { drivetrain->lemlib_drive_fwd(-3.5, 45, 0.3, 600); },
+                 math::Point(23.55, 47.1), 45, 10.5, 2200, true); },
+        [] { drivetrain->back_until_stopped(8, 22, 900); },
         [] { skills_seated_on_goal(23.55, 47.1, 8.45); },
         [] { roller.stop_persistent_intake(); },
         [] { roller.outtake(); },
         [] { lift.up_to(495); },
         [] { pros::delay(100); },
         [] { roller.stopr(); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(39.9, 48.8), 80, 0.5, 2500, false); },
 
-        // --- second Goal, Pin 3: a Pin with its Cup again. Curve back in to the Loader, load, reverse to the Goal
-        //     with the lift rising, square up, back on, let go
+        // --- match load 5, a Pin with its Cup, onto the second Goal
+        [] { drivetrain->lemlib_drive_to_pt(
+                 math::Point(47.1, 47.1), 80, 8, 2500, false); },
         [] { skills_lift_to_async(0); },
         [] { skills_claw_to_async(0); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(48.2, 56.7), 127, 5, 3000, false); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(55.0, 57.9), 127, 0.5, 3000, false); },
+                 math::Point(55.0, 58.8), 127, 0.5, 3000, false); },
         [] { drivetrain->lemlib_turn_to_heading(
                  math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { intake.in(); },
         [] { roller.intake(); },
-        [] { drivetrain->lemlib_drive_fwd(8, 60, 0.3, 1300); },
+        [] { drivetrain->lemlib_drive_fwd(7, 60, 0.3, 1300); },
         [] { auton::wait_for_load(3600, 2000); },
         [] { auton::wall_check(*drivetrain, auton::WallSide::FRONT, 3.0, false); },
         [] { auton::wall_check(*drivetrain, auton::WallSide::LEFT, 3.0, false); },
         [] { intake.stop(); },
         [] { roller.start_persistent_intake(30); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(53.2, 58.7), 127, 0.5, 2500, true); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(46.0, 52.9), 127, 3, 3000, true); },
+                 math::Point(54.0, 58.8), 127, 2, 2500, true); },
         [] { roller.up_async(); },
         [] { skills_lift_to_async(833); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(38.7, 47.1), 127, 0.5, 3000, true); },
+                 math::Point(47.1, 47.1), 127, 0.5, 3000, true); },
         [] { drivetrain->lemlib_turn_to_heading(
                  math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(23.55, 47.1), 45, 10.5, 1400, true); },
-        [] { drivetrain->lemlib_drive_fwd(-3.5, 45, 0.3, 600); },
+                 math::Point(23.55, 47.1), 45, 10.5, 2200, true); },
+        [] { drivetrain->back_until_stopped(8, 22, 900); },
         [] { skills_seated_on_goal(23.55, 47.1, 8.45); },
         [] { roller.stop_persistent_intake(); },
         [] { roller.outtake(); },
         [] { lift.up_to(931); },
         [] { pros::delay(100); },
         [] { roller.stopr(); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(39.9, 48.8), 80, 0.5, 2500, false); },
 
-        // --- the audience-side Toggle, so the yellow halves on the second Goal count: lift down on the way, round
-        //     the field side of that Goal (the lane between it and the wall is only as wide as the robot, and the
-        //     wall stack stands in it), turn to face the Toggle, drive into it (aimed about 2 in past contact, so the
-        //     move ends on its time limit) and spin the flippers one full turn while pressed against it
+        // --- the audience-side Toggle, so the yellow halves on the second Goal count: forward to C (2 in short), turn, along the
+        //     diagonal through B (rolling through it) and along the next diagonal to D (2 in short), turn to face the
+        //     Toggle, drive in along the tile line (aimed about 2 in past contact) and spin the flippers one full turn
+        [] { drivetrain->lemlib_drive_to_pt(
+                 math::Point(47.1, 47.1), 80, 2, 2500, false); },
         [] { skills_lift_to_async(0); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(-134.0), 127, math::PI / 180, 2000, true); },
+                 math::angle<math::AngleUnits::DEGREES>(-135.0), 127, math::PI / 180, 2000, true); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(28.2, 31.2), 127, 5, 3000, false); },
+                 math::Point(23.55, 23.55), 127, 8, 3000, false); },
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(10.2, 39.2), 127, 5, 3000, false); },
-        [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(0.0, 53.2), 127, 0.5, 3000, false); },
+                 math::Point(0.0, 47.1), 127, 2, 3000, false); },
         [] { drivetrain->lemlib_turn_to_heading(
                  math::angle<math::AngleUnits::DEGREES>(90.0), 127, math::PI / 180, 2000, true); },
-        [] { drivetrain->lemlib_drive_fwd(12, 70, 0.3, 650); },
-        [] { intake.toggle(); },
-        [] { intake.toggle(); },
-        [] { intake.toggle(); },
-        [] { intake.toggle(); },
+        [] { drivetrain->lemlib_drive_fwd(15, 70, 0.3, 900); },
+        [] { intake.toggle(robot::skills_toggle_direction, 4); },
 
-        // --- finish in the Midfield: straight back from the Toggle, which is the shortest way in
+        // --- finish in the Midfield: straight back from the Toggle along the tile line, to about 4 in inside it
         [] { drivetrain->lemlib_drive_to_pt(
-                 math::Point(0.1, 27.0), 127, 0.5, 2500, true); }
+                 math::Point(0.0, 24.0), 127, 0.5, 2500, true); }
     };
     // END own_skills_routine
 
