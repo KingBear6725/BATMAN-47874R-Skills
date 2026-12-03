@@ -98,10 +98,16 @@ class Drivetrain {
   void lemlib_rot_in_place(math::angle<> theta, DrivePower speed = 127,
                     math::angle<> threshold = math::PI / 90);
 
-  /** Turn using LemLib's chassis heading controller. */
+  /**
+   * Turn using LemLib's chassis heading controller.
+   * @param finish_on_sensor After LemLib's turn, hold the brakes until the
+   *     robot is at rest and, if the inertial sensor still reads outside the
+   *     threshold, turn slowly toward the target until it reads inside.
+   */
   void lemlib_turn_to_heading(math::angle<> theta, DrivePower speed = 127,
                               math::angle<> threshold = math::PI / 90,
-                              int timeout = 10000);
+                              int timeout = 10000,
+                              bool finish_on_sensor = false);
 
   /**
    * Drive a signed distance along the starting heading. Negative distances

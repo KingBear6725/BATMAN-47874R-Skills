@@ -85,6 +85,10 @@
 #     odometry says the robot is. A move ends about an inch short of its point. The moves that are still set
 #     distances (`drive`) are the ones that end against something: the presses on the Toggles, the drive in
 #     under the Loader, and the last 3.5 in onto a Goal.
+#   - A `turn` ends within 1 degree of its heading on the inertial sensor. After LemLib's turn the brakes stay
+#     on until the robot is at rest; if the sensor then reads more than 1 degree off, the robot turns slowly
+#     toward the heading until it reads inside, for 0.3 s at most. The brain log has a line for every turn:
+#     `[LemLib] turn finished heading=... error=... deg`.
 #   - Onto a Goal, three steps: `goto GOAL back ... within 10.5` reverses toward the Goal's own centre and
 #     ends 2 in before the aligner stops the robot, `drive -3.5` finishes straight, and `seat` corrects the
 #     odometry from where the Goal stands.
@@ -104,6 +108,11 @@
 #     (src/autonomous/load_wait.cpp). How big that rise is, is an estimate. If it fires too easily the robot
 #     leaves at 2.0 s; if it never fires the first visit waits 3.6 s and every later visit waits 2.3 s. Each
 #     visit writes a "[load]" line to the brain log with the currents it saw, to set the thresholds from.
+#   - The turns. The turn gains (kP 3, kD 20 in src/main.cpp) and the slow finishing turn (motor command 20,
+#     rest below 20 degrees a second, in src/drivetrain/drivetrain.cpp) are not tuned on the robot. If a turn
+#     rocks back and forth at its end, or the log shows a turn ending more than 1 degree off, change those.
+#     The sensor itself is trusted: if it reads a full turn as more or less than 360 degrees, every turn is
+#     off by that share and nothing in the code can see it.
 #   - The distance sensors. Where the four sensors sit on the robot is not measured
 #     (src/autonomous/wall_check.cpp), which is why every `wall` step ends in `log`. The "[wall ...]" lines in
 #     the brain log say what each sensor read, what it should read, and how far it would move the position.

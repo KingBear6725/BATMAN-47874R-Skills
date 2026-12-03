@@ -55,8 +55,12 @@ marked `// DRIVE TEAM:`.
 
 ## What the run does
 
-In the simulator the run scores 88 points in 53.4 seconds: it turns the two Toggles, stacks the Preload and
+In the simulator the run scores 88 points in 54.9 seconds: it turns the two Toggles, stacks the Preload and
 the two stacks on the tape lines, and makes five trips between the red Loader and the two red Goals.
+
+Every turn is made on the inertial sensor and is meant to end within 1 degree of its heading. After each one the brain
+log has a line `[LemLib] turn finished heading=... error=... deg`; it is a warning when the error is over
+1 degree.
 
 ## Settings
 
@@ -91,6 +95,10 @@ GitHub, change a step in `src/main.cpp` by hand, make the same change in the tex
 
 ## Not measured yet
 
+- **Turns.** The turn gains in `src/main.cpp` and the slow finishing turn in `src/drivetrain/drivetrain.cpp`
+  have not been tuned on the robot. If the log shows turns ending more than 1 degree off, or a turn rocks
+  back and forth at its end, those are the numbers to change. The code trusts the inertial sensor: let the
+  robot stand still while it calibrates, and check that a full turn by hand reads 360 degrees.
 - **Waiting at the Loader.** The robot waits until the intake motor shows a load going through. The
   thresholds in `src/autonomous/load_wait.cpp` are estimates. Each visit writes a `[load]` line to the brain
   log to set them from.

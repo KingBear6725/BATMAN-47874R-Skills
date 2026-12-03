@@ -306,7 +306,7 @@ AutonRoutine build_skills_route(const std::string& text, RouteRobot robot,
       actions.push_back([drivetrain, heading, timeout] {
         drivetrain->lemlib_turn_to_heading(
             math::angle<math::AngleUnits::DEGREES>(heading), 127,
-            math::PI / 90, timeout);
+            math::PI / 180, timeout, true);
       });
     } else if (command == "goto") {
       // goto X Y [back] [SPEED] [within IN]

@@ -572,9 +572,10 @@ void Drivetrain::lemlib_rot_in_place(math::angle<> theta, DrivePower speed,
 
 void Drivetrain::lemlib_turn_to_heading(math::angle<> theta, DrivePower speed,
                                         math::angle<> threshold,
-                                        int timeout) {
+                                        int timeout, bool finish_on_sensor) {
   const double max_speed =
       math::clamp(std::fabs(speed.get_value()), 0.0, 127.0);
+  const std::uint32_t start = pros::millis();
   if (timeout <= 0 || max_speed <= 0.0) {
     debug::log::warn(
         "LemLib turn stopped: timeout and speed must be positive.");
@@ -597,6 +598,65 @@ void Drivetrain::lemlib_turn_to_heading(math::angle<> theta, DrivePower speed,
   debug::log::print(message);
   lemlib_chassis_->turnToHeading(static_cast<float>(heading_degrees), timeout,
                                  params, false);
+  stop(pros::E_MOTOR_BRAKE_BRAKE);
+
+  // LemLib ends the turn as the heading passes inside the threshold, with the
+  // robot still turning, or when its own exit timers run out up to 3 degrees
+  // away. Finishing on the sensor: the brakes stay on until the robot is at
+  // rest, and if it rests outside the threshold it turns toward the target at
+  // the lowest command that moves it, until it is well inside. The time is
+  // limited, so it cannot hunt back and forth.
+  if (finish_on_sensor) {
+    constexpr double kFinishCommand = 20.0;       // as kTurnMinimumCommand
+    constexpr double kRestDegreesPerSecond = 20.0;
+    constexpr std::uint32_t kFinishLimitMs = 300;
+    const double tolerance =
+        std::max(0.1, static_cast<double>(params.earlyExitRange));
+    const std::uint32_t finish_start = pros::millis();
+    const std::uint32_t deadline =
+        std::min(start + static_cast<std::uint32_t>(timeout),
+                 finish_start + kFinishLimitMs);
+    double previous_heading = lemlib_chassis_->getPose().theta;
+    std::uint32_t previous_time = finish_start;
+    double nudge_direction = 0.0;  // +1 clockwise, -1 counterclockwise
+    while (true) {
+      pros::delay(10);
+      const std::uint32_t now = pros::millis();
+      const double current_heading = lemlib_chassis_->getPose().theta;
+      const double dt_seconds =
+          std::max<std::uint32_t>(1, now - previous_time) / 1000.0;
+      const double rate =
+          std::remainder(current_heading - previous_heading, 360.0) /
+          dt_seconds;
+      previous_heading = current_heading;
+      previous_time = now;
+      // Clockwise degrees still to turn.
+      const double error =
+          std::remainder(heading_degrees - current_heading, 360.0);
+      const bool inside = std::fabs(error) <= tolerance;
+      const bool at_rest = std::fabs(rate) <= kRestDegreesPerSecond;
+      if (nudge_direction != 0.0 &&
+          (std::fabs(error) <= tolerance / 2.0 ||
+           error * nudge_direction <= 0.0)) {
+        nudge_direction = 0.0;
+        stop(pros::E_MOTOR_BRAKE_BRAKE);
+      }
+      if (nudge_direction == 0.0 && at_rest) {
+        if (inside) break;
+        nudge_direction = error > 0.0 ? 1.0 : -1.0;
+      }
+      if (now >= deadline) break;
+      if (nudge_direction != 0.0) {
+        // Positive tank rotation turns clockwise.
+        drive_tank(0,
+                   DrivePower(nudge_direction *
+                              std::min(max_speed, kFinishCommand)),
+                   10.0);
+      }
+    }
+    stop(pros::E_MOTOR_BRAKE_BRAKE);
+  }
+
   const double final_heading = lemlib_chassis_->getPose().theta;
   const double heading_error =
       std::fabs(std::remainder(final_heading - heading_degrees, 360.0));

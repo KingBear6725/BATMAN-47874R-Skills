@@ -677,7 +677,7 @@ void initialize() {
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(47.1, 6.5), 127, 0.5, 3000, true); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(-90.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(-90.0), 127, math::PI / 180, 2000, true); },
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(47.1, 23.55), 45, 10.5, 1300, true); },
         [] { drivetrain->lemlib_drive_fwd(-3.5, 45, 0.3, 600); },
@@ -695,7 +695,7 @@ void initialize() {
         [] { skills_claw_to_async(117.5); },
         [] { skills_lift_to_async(200); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(-30.5), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(-30.5), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { drivetrain->lemlib_drive_to_pt(
@@ -709,7 +709,7 @@ void initialize() {
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(48.3, 8.3), 70, 0.5, 2500, false); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(-90.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(-90.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(47.1, 23.55), 45, 10.5, 1300, true); },
@@ -730,7 +730,7 @@ void initialize() {
         [] { skills_lift_to_async(200); },
         [] { skills_claw_to_async(117.5); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(-163.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(-163.0), 127, math::PI / 180, 2000, true); },
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(52.5, 9.5), 127, 3, 2500, true); },
         [] { drivetrain->lemlib_drive_to_pt(
@@ -748,7 +748,7 @@ void initialize() {
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(46.8, 38.8), 127, 0.5, 3000, true); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(90.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(90.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(47.1, 23.55), 45, 10.5, 1300, true); },
@@ -772,7 +772,7 @@ void initialize() {
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(55.0, 58.3), 127, 0.5, 3000, false); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { intake.in(); },
@@ -792,7 +792,7 @@ void initialize() {
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(46.6, 42.0), 127, 0.5, 3000, true); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(90.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(90.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { drivetrain->lemlib_drive_to_pt(
@@ -817,7 +817,7 @@ void initialize() {
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(55.0, 58.3), 127, 0.5, 3000, false); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { intake.in(); },
@@ -837,7 +837,7 @@ void initialize() {
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(46.6, 42.0), 127, 0.5, 3000, true); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(90.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(90.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { drivetrain->lemlib_drive_to_pt(
@@ -864,7 +864,7 @@ void initialize() {
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(55.0, 58.3), 127, 0.5, 3000, false); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_claw(); },
         [] { intake.in(); },
         [] { roller.intake(); },
@@ -883,7 +883,7 @@ void initialize() {
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(38.7, 47.1), 127, 0.5, 3000, true); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_claw(); },
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(23.55, 47.1), 45, 10.5, 1400, true); },
@@ -905,7 +905,7 @@ void initialize() {
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(55.0, 57.9), 127, 0.5, 3000, false); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { intake.in(); },
@@ -925,7 +925,7 @@ void initialize() {
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(38.7, 47.1), 127, 0.5, 3000, true); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { drivetrain->lemlib_drive_to_pt(
@@ -949,7 +949,7 @@ void initialize() {
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(55.0, 57.9), 127, 0.5, 3000, false); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { intake.in(); },
@@ -969,7 +969,7 @@ void initialize() {
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(38.7, 47.1), 127, 0.5, 3000, true); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(0.0), 127, math::PI / 180, 2000, true); },
         [] { skills_wait_for_lift(); },
         [] { skills_wait_for_claw(); },
         [] { drivetrain->lemlib_drive_to_pt(
@@ -990,7 +990,7 @@ void initialize() {
         //     move ends on its time limit) and spin the flippers one full turn while pressed against it
         [] { skills_lift_to_async(0); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(-134.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(-134.0), 127, math::PI / 180, 2000, true); },
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(28.2, 31.2), 127, 5, 3000, false); },
         [] { drivetrain->lemlib_drive_to_pt(
@@ -998,7 +998,7 @@ void initialize() {
         [] { drivetrain->lemlib_drive_to_pt(
                  math::Point(0.0, 53.2), 127, 0.5, 3000, false); },
         [] { drivetrain->lemlib_turn_to_heading(
-                 math::angle<math::AngleUnits::DEGREES>(90.0), 127, math::PI / 90, 2000); },
+                 math::angle<math::AngleUnits::DEGREES>(90.0), 127, math::PI / 180, 2000, true); },
         [] { drivetrain->lemlib_drive_fwd(12, 70, 0.3, 650); },
         [] { intake.toggle(); },
         [] { intake.toggle(); },
